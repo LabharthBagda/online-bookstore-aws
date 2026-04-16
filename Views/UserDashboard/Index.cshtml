@@ -1,0 +1,31 @@
+@model UserDashboardViewModel
+@{
+    ViewData["Title"] = "User Dashboard";
+}
+<section class="container py-4">
+    <h1 class="h3">Welcome, @Model.FullName</h1>
+    <div class="row g-3 my-3">
+        <div class="col-md-4"><div class="stat-card"><span>Total orders</span><strong>@Model.TotalOrders</strong></div></div>
+        <div class="col-md-4"><a class="stat-card link-card" asp-controller="Books" asp-action="Index"><span>Browse catalog</span><strong>Shop</strong></a></div>
+        <div class="col-md-4"><a class="stat-card link-card" asp-controller="Account" asp-action="Profile"><span>Account</span><strong>Profile</strong></a></div>
+    </div>
+    <div class="section-panel">
+        <h2 class="h5">Recent orders</h2>
+        @if (!Model.RecentOrders.Any())
+        {
+            <p class="text-muted mb-0">No orders yet.</p>
+        }
+        else
+        {
+            <table class="table align-middle">
+                <thead><tr><th>Book</th><th>Qty</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var order in Model.RecentOrders)
+                {
+                    <tr><td>@order.Book?.Title</td><td>@order.Quantity</td><td>@order.Status</td></tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</section>

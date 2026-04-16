@@ -1,0 +1,46 @@
+@model BookSearchViewModel
+@{
+    ViewData["Title"] = "Home";
+}
+<section class="home-band">
+    <div class="container py-5">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <p class="text-uppercase fw-semibold text-accent mb-2">Cloud-ready bookstore</p>
+                <h1 class="display-5 fw-bold">Browse, search, and book the books your shelf has been waiting for.</h1>
+                <p class="lead text-muted">A practical ASP.NET Core MVC bookstore with Identity, SQL Server, EF Core, admin inventory tools, and AWS deployment guidance.</p>
+                <form class="row g-2 mt-4" asp-controller="Books" asp-action="Index" method="get">
+                    <div class="col-md-7"><input class="form-control form-control-lg" name="query" placeholder="Title, author, ISBN, or category" /></div>
+                    <div class="col-md-3">
+                        <select class="form-select form-select-lg" name="categoryId">
+                            <option value="">All categories</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Id">@category.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2"><button class="btn btn-accent btn-lg w-100" type="submit">Find</button></div>
+                </form>
+            </div>
+            <div class="col-lg-5">
+                <img class="hero-img" src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1000&q=80" alt="Bookstore shelves" />
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Featured books</h2>
+        <a asp-controller="Books" asp-action="Index" class="btn btn-outline-dark btn-sm">View catalog</a>
+    </div>
+    <div class="row g-4">
+        @foreach (var book in Model.Books)
+        {
+            <div class="col-md-6 col-lg-4">
+                <partial name="~/Views/Books/_BookCard.cshtml" model="book" />
+            </div>
+        }
+    </div>
+</section>

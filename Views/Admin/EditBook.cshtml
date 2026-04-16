@@ -1,0 +1,9 @@
+@model Book
+@{
+    ViewData["Title"] = "Edit Book";
+}
+<section class="container py-4">
+    <h1 class="h3">Edit book</h1>
+    <partial name="_BookForm" model="Model" />
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

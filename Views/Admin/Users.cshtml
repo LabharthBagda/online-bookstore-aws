@@ -1,0 +1,18 @@
+@model IReadOnlyList<ApplicationUser>
+@{
+    ViewData["Title"] = "Manage Users";
+}
+<section class="container py-4">
+    <h1 class="h3">Registered users</h1>
+    <div class="section-panel table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th></tr></thead>
+            <tbody>
+            @foreach (var user in Model)
+            {
+                <tr><td>@user.FullName</td><td>@user.Email</td><td>@user.PhoneNumber</td><td>@user.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

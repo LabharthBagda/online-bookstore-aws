@@ -1,0 +1,17 @@
+@model Book
+<form method="post" class="section-panel row g-3">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="col-md-6"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger"></span></div>
+    <div class="col-md-6"><label asp-for="Author" class="form-label"></label><input asp-for="Author" class="form-control" /><span asp-validation-for="Author" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="ISBN" class="form-label"></label><input asp-for="ISBN" class="form-control" /><span asp-validation-for="ISBN" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="CategoryId" class="form-label">Category</label><select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"></select><span asp-validation-for="CategoryId" class="text-danger"></span></div>
+    <div class="col-md-2"><label asp-for="Price" class="form-label"></label><input asp-for="Price" class="form-control" /><span asp-validation-for="Price" class="text-danger"></span></div>
+    <div class="col-md-2"><label asp-for="StockQuantity" class="form-label"></label><input asp-for="StockQuantity" class="form-control" /><span asp-validation-for="StockQuantity" class="text-danger"></span></div>
+    <div class="col-12"><label asp-for="ImageUrl" class="form-label"></label><input asp-for="ImageUrl" class="form-control" /><span asp-validation-for="ImageUrl" class="text-danger"></span></div>
+    <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="4"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+    <div class="col-12">
+        <button class="btn btn-accent" type="submit">Save</button>
+        <a class="btn btn-outline-dark" asp-action="Books">Cancel</a>
+    </div>
+</form>

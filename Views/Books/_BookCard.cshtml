@@ -1,0 +1,17 @@
+@model Book
+<div class="book-card h-100">
+    <img src="@(string.IsNullOrWhiteSpace(Model.ImageUrl) ? "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=900&q=80" : Model.ImageUrl)" class="book-img" alt="@Model.Title" />
+    <div class="p-3 d-flex flex-column h-100">
+        <div class="d-flex justify-content-between gap-3">
+            <span class="badge text-bg-light">@Model.Category?.Name</span>
+            <span class="fw-semibold">₹@Model.Price.ToString("0.00")</span>
+        </div>
+        <h3 class="h5 mt-3">@Model.Title</h3>
+        <p class="text-muted mb-2">@Model.Author</p>
+        <p class="small flex-grow-1">@Model.Description</p>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+            <span class="small @(Model.StockQuantity > 0 ? "text-success" : "text-danger")">@Model.StockQuantity in stock</span>
+            <a class="btn btn-sm btn-accent" asp-controller="Books" asp-action="Details" asp-route-id="@Model.Id">Details</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,29 @@
+@model IReadOnlyList<Book>
+@{
+    ViewData["Title"] = "Manage Books";
+}
+<section class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3">Manage books</h1>
+        <a class="btn btn-accent" asp-action="CreateBook">Add book</a>
+    </div>
+    <div class="table-responsive section-panel">
+        <table class="table align-middle">
+            <thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var book in Model)
+            {
+                <tr>
+                    <td>@book.Title</td><td>@book.Author</td><td>@book.ISBN</td><td>@book.Category?.Name</td><td>₹@book.Price.ToString("0.00")</td><td>@book.StockQuantity</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-dark" asp-action="EditBook" asp-route-id="@book.Id">Edit</a>
+                        <form asp-action="DeleteBook" asp-route-id="@book.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this book?');">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

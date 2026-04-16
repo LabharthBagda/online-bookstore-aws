@@ -1,0 +1,17 @@
+@model BookingOrder
+@{
+    ViewData["Title"] = "Order Confirmation";
+}
+<section class="container py-5">
+    <div class="section-panel">
+        <h1 class="h3 text-success">Booking confirmed</h1>
+        <p>Your order number is <strong>#@Model.Id</strong>.</p>
+        <dl class="row">
+            <dt class="col-sm-3">Book</dt><dd class="col-sm-9">@Model.Book?.Title</dd>
+            <dt class="col-sm-3">Quantity</dt><dd class="col-sm-9">@Model.Quantity</dd>
+            <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.Status</dd>
+            <dt class="col-sm-3">Delivery</dt><dd class="col-sm-9">@Model.DeliveryAddress</dd>
+        </dl>
+        <a class="btn btn-accent" asp-action="History">View order history</a>
+    </div>
+</section>

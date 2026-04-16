@@ -1,0 +1,24 @@
+@model IReadOnlyList<BookingOrder>
+@{
+    ViewData["Title"] = "Order History";
+}
+<section class="container py-4">
+    <h1 class="h3 mb-3">Order history</h1>
+    <div class="table-responsive section-panel">
+        <table class="table align-middle">
+            <thead><tr><th>#</th><th>Book</th><th>Qty</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td>@order.Id</td>
+                    <td>@order.Book?.Title</td>
+                    <td>@order.Quantity</td>
+                    <td>@order.OrderDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                    <td><span class="badge text-bg-secondary">@order.Status</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

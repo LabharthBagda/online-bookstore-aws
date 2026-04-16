@@ -1,0 +1,28 @@
+@model IReadOnlyList<BookingOrder>
+@{
+    ViewData["Title"] = "Manage Orders";
+}
+<section class="container py-4">
+    <h1 class="h3">Bookings and orders</h1>
+    <div class="section-panel table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>#</th><th>User</th><th>Book</th><th>Qty</th><th>Date</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td>@order.Id</td><td>@order.User?.FullName</td><td>@order.Book?.Title</td><td>@order.Quantity</td><td>@order.OrderDate.ToLocalTime().ToString("dd MMM yyyy")</td>
+                    <td><span class="badge text-bg-secondary">@order.Status</span></td>
+                    <td>
+                        <form asp-action="UpdateOrderStatus" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="id" value="@order.Id" />
+                            <select name="status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<BookingStatus>()"></select>
+                            <button class="btn btn-sm btn-outline-dark" type="submit">Update</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

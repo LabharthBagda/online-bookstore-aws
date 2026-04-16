@@ -1,0 +1,33 @@
+@model IReadOnlyList<Category>
+@{
+    ViewData["Title"] = "Manage Categories";
+}
+<section class="container py-4">
+    <h1 class="h3">Manage categories</h1>
+    <form asp-action="CreateCategory" method="post" class="section-panel row g-2 mb-4">
+        <div class="col-md-4"><input name="Name" class="form-control" placeholder="Category name" required maxlength="80" /></div>
+        <div class="col-md-6"><input name="Description" class="form-control" placeholder="Description" maxlength="250" /></div>
+        <div class="col-md-2"><button class="btn btn-accent w-100" type="submit">Add</button></div>
+    </form>
+    <div class="section-panel">
+        @foreach (var category in Model)
+        {
+            <div class="row g-2 align-items-center border-bottom py-3">
+                <form id="edit-category-@category.Id" asp-action="EditCategory" method="post"></form>
+                <input form="edit-category-@category.Id" type="hidden" name="Id" value="@category.Id" />
+                <div class="col-md-4">
+                    <input form="edit-category-@category.Id" name="Name" value="@category.Name" class="form-control" required maxlength="80" />
+                </div>
+                <div class="col-md-5">
+                    <input form="edit-category-@category.Id" name="Description" value="@category.Description" class="form-control" maxlength="250" />
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <button form="edit-category-@category.Id" class="btn btn-sm btn-outline-dark" type="submit">Save</button>
+                    <form asp-action="DeleteCategory" asp-route-id="@category.Id" method="post" class="d-inline" onsubmit="return confirm('Delete this category?');">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</section>
