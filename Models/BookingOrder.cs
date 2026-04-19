@@ -1,19 +1,26 @@
 using System.ComponentModel.DataAnnotations;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace BookstoreAws.Models;
 
 public class BookingOrder
 {
-    public int Id { get; set; }
+    [BsonId]
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string? Id { get; set; }
 
     [Required]
     public string UserId { get; set; } = string.Empty;
 
+    [BsonIgnore]
     public ApplicationUser? User { get; set; }
 
     [Required]
-    public int BookId { get; set; }
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string BookId { get; set; } = string.Empty;
 
+    [BsonIgnore]
     public Book? Book { get; set; }
 
     [Range(1, 100)]

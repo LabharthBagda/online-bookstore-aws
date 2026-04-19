@@ -4,7 +4,7 @@ namespace BookstoreAws.Services;
 
 public interface IBookService
 {
-    Task<IReadOnlyList<Book>> SearchAsync(string? query, int? categoryId);
-    Task<Book?> GetByIdAsync(int id);
+    Task<IReadOnlyList<Book>> SearchAsync(string? query, string? categoryId);
+    Task<Book?> GetByIdAsync(string id);
     Task<IReadOnlyList<Category>> GetCategoriesAsync();
 }

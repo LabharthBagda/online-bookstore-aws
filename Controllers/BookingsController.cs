@@ -19,7 +19,7 @@ public class BookingsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(int bookId)
+    public async Task<IActionResult> Create(string bookId)
     {
         var book = await _bookService.GetByIdAsync(bookId);
         if (book is null)
@@ -29,7 +29,7 @@ public class BookingsController : Controller
 
         return View(new BookingCreateViewModel
         {
-            BookId = book.Id,
+            BookId = book.Id!,
             BookTitle = book.Title,
             AvailableStock = book.StockQuantity
         });
@@ -75,7 +75,7 @@ public class BookingsController : Controller
         return RedirectToAction(nameof(Confirmation), new { id = result.Order.Id });
     }
 
-    public async Task<IActionResult> Confirmation(int id)
+    public async Task<IActionResult> Confirmation(string id)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var orders = await _bookingService.GetOrdersForUserAsync(userId!);

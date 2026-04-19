@@ -1,9 +1,7 @@
 using System.Security.Claims;
-using BookstoreAws.Models;
 using BookstoreAws.Services;
 using BookstoreAws.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BookstoreAws.Controllers;
@@ -11,19 +9,19 @@ namespace BookstoreAws.Controllers;
 [Authorize]
 public class UserDashboardController : Controller
 {
-    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IUserService _userService;
     private readonly IBookingService _bookingService;
 
-    public UserDashboardController(UserManager<ApplicationUser> userManager, IBookingService bookingService)
+    public UserDashboardController(IUserService userService, IBookingService bookingService)
     {
-        _userManager = userManager;
+        _userService = userService;
         _bookingService = bookingService;
     }
 
     public async Task<IActionResult> Index()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var user = await _userManager.GetUserAsync(User);
+        var user = string.IsNullOrWhiteSpace(userId) ? null : await _userService.FindByIdAsync(userId);
         if (string.IsNullOrWhiteSpace(userId) || user is null)
         {
             return Challenge();

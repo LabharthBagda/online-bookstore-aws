@@ -2,29 +2,28 @@ using BookstoreAws.Data;
 using BookstoreAws.Models;
 using BookstoreAws.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace BookstoreAws.Controllers;
 
 [Authorize(Roles = DbSeeder.AdminRole)]
 public class AdminController : Controller
 {
-    private readonly ApplicationDbContext _db;
-    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly MongoDbContext _db;
+    private readonly IUserService _userService;
     private readonly IDashboardService _dashboardService;
     private readonly IConfiguration _configuration;
 
     public AdminController(
-        ApplicationDbContext db,
-        UserManager<ApplicationUser> userManager,
+        MongoDbContext db,
+        IUserService userService,
         IDashboardService dashboardService,
         IConfiguration configuration)
     {
         _db = db;
-        _userManager = userManager;
+        _userService = userService;
         _dashboardService = dashboardService;
         _configuration = configuration;
     }
@@ -42,7 +41,8 @@ public class AdminController : Controller
 
     public async Task<IActionResult> Books()
     {
-        var books = await _db.Books.Include(b => b.Category).OrderBy(b => b.Title).ToListAsync();
+        var books = await _db.Books.Find(FilterDefinition<Book>.Empty).SortBy(b => b.Title).ToListAsync();
+        await PopulateBookCategoriesAsync(books);
         return View(books);
     }
 
@@ -63,8 +63,7 @@ public class AdminController : Controller
         }
 
         book.CreatedAt = DateTime.UtcNow;
-        _db.Books.Add(book);
-        await _db.SaveChangesAsync();
+        await _db.Books.InsertOneAsync(book);
         await LogAsync("Create Book", $"Created {book.Title}");
         TempData["Success"] = "Book added successfully.";
 
@@ -72,9 +71,9 @@ public class AdminController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> EditBook(int id)
+    public async Task<IActionResult> EditBook(string id)
     {
-        var book = await _db.Books.FindAsync(id);
+        var book = await _db.Books.Find(b => b.Id == id).FirstOrDefaultAsync();
         if (book is null)
         {
             return NotFound();
@@ -85,7 +84,7 @@ public class AdminController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> EditBook(int id, Book model)
+    public async Task<IActionResult> EditBook(string id, Book model)
     {
         if (id != model.Id)
         {
@@ -98,47 +97,46 @@ public class AdminController : Controller
             return View(model);
         }
 
-        var book = await _db.Books.FindAsync(id);
-        if (book is null)
+        var update = Builders<Book>.Update
+            .Set(b => b.Title, model.Title)
+            .Set(b => b.Author, model.Author)
+            .Set(b => b.ISBN, model.ISBN)
+            .Set(b => b.CategoryId, model.CategoryId)
+            .Set(b => b.Description, model.Description)
+            .Set(b => b.Price, model.Price)
+            .Set(b => b.StockQuantity, model.StockQuantity)
+            .Set(b => b.ImageUrl, model.ImageUrl)
+            .Set(b => b.UpdatedAt, DateTime.UtcNow);
+
+        var result = await _db.Books.UpdateOneAsync(b => b.Id == id, update);
+        if (result.MatchedCount == 0)
         {
             return NotFound();
         }
 
-        book.Title = model.Title;
-        book.Author = model.Author;
-        book.ISBN = model.ISBN;
-        book.CategoryId = model.CategoryId;
-        book.Description = model.Description;
-        book.Price = model.Price;
-        book.StockQuantity = model.StockQuantity;
-        book.ImageUrl = model.ImageUrl;
-        book.UpdatedAt = DateTime.UtcNow;
-
-        await _db.SaveChangesAsync();
-        await LogAsync("Edit Book", $"Updated {book.Title}");
+        await LogAsync("Edit Book", $"Updated {model.Title}");
         TempData["Success"] = "Book updated successfully.";
 
         return RedirectToAction(nameof(Books));
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteBook(int id)
+    public async Task<IActionResult> DeleteBook(string id)
     {
-        var book = await _db.Books.FindAsync(id);
+        var book = await _db.Books.Find(b => b.Id == id).FirstOrDefaultAsync();
         if (book is null)
         {
             return NotFound();
         }
 
-        var hasOrders = await _db.BookingOrders.AnyAsync(o => o.BookId == id);
+        var hasOrders = await _db.BookingOrders.Find(o => o.BookId == id).AnyAsync();
         if (hasOrders)
         {
             TempData["Error"] = "This book has orders and cannot be deleted. Set stock to zero instead.";
             return RedirectToAction(nameof(Books));
         }
 
-        _db.Books.Remove(book);
-        await _db.SaveChangesAsync();
+        await _db.Books.DeleteOneAsync(b => b.Id == id);
         await LogAsync("Delete Book", $"Deleted {book.Title}");
         TempData["Success"] = "Book deleted successfully.";
 
@@ -147,7 +145,8 @@ public class AdminController : Controller
 
     public async Task<IActionResult> Categories()
     {
-        return View(await _db.Categories.OrderBy(c => c.Name).ToListAsync());
+        var categories = await _db.Categories.Find(FilterDefinition<Category>.Empty).SortBy(c => c.Name).ToListAsync();
+        return View(categories);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -159,8 +158,7 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Categories));
         }
 
-        _db.Categories.Add(category);
-        await _db.SaveChangesAsync();
+        await _db.Categories.InsertOneAsync(category);
         await LogAsync("Create Category", $"Created {category.Name}");
         TempData["Success"] = "Category added successfully.";
 
@@ -170,21 +168,22 @@ public class AdminController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> EditCategory(Category category)
     {
-        if (!ModelState.IsValid)
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(category.Id))
         {
             TempData["Error"] = "Please provide a valid category name.";
             return RedirectToAction(nameof(Categories));
         }
 
-        var existing = await _db.Categories.FindAsync(category.Id);
-        if (existing is null)
+        var update = Builders<Category>.Update
+            .Set(c => c.Name, category.Name)
+            .Set(c => c.Description, category.Description);
+
+        var result = await _db.Categories.UpdateOneAsync(c => c.Id == category.Id, update);
+        if (result.MatchedCount == 0)
         {
             return NotFound();
         }
 
-        existing.Name = category.Name;
-        existing.Description = category.Description;
-        await _db.SaveChangesAsync();
         await LogAsync("Edit Category", $"Updated {category.Name}");
         TempData["Success"] = "Category updated successfully.";
 
@@ -192,22 +191,21 @@ public class AdminController : Controller
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteCategory(int id)
+    public async Task<IActionResult> DeleteCategory(string id)
     {
-        var category = await _db.Categories.FindAsync(id);
+        var category = await _db.Categories.Find(c => c.Id == id).FirstOrDefaultAsync();
         if (category is null)
         {
             return NotFound();
         }
 
-        if (await _db.Books.AnyAsync(b => b.CategoryId == id))
+        if (await _db.Books.Find(b => b.CategoryId == id).AnyAsync())
         {
             TempData["Error"] = "This category contains books and cannot be deleted.";
             return RedirectToAction(nameof(Categories));
         }
 
-        _db.Categories.Remove(category);
-        await _db.SaveChangesAsync();
+        await _db.Categories.DeleteOneAsync(c => c.Id == id);
         await LogAsync("Delete Category", $"Deleted {category.Name}");
         TempData["Success"] = "Category deleted successfully.";
 
@@ -216,52 +214,85 @@ public class AdminController : Controller
 
     public async Task<IActionResult> Users()
     {
-        return View(await _userManager.Users.OrderBy(u => u.FullName).ToListAsync());
+        return View(await _userService.GetAllUsersAsync());
     }
 
     public async Task<IActionResult> Orders()
     {
-        var orders = await _db.BookingOrders
-            .Include(o => o.User)
-            .Include(o => o.Book)
-            .OrderByDescending(o => o.OrderDate)
+        var orders = await _db.BookingOrders.Find(FilterDefinition<BookingOrder>.Empty)
+            .SortByDescending(o => o.OrderDate)
             .ToListAsync();
 
+        await PopulateOrdersAsync(orders);
         return View(orders);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateOrderStatus(int id, BookingStatus status)
+    public async Task<IActionResult> UpdateOrderStatus(string id, BookingStatus status)
     {
-        var order = await _db.BookingOrders.Include(o => o.Book).FirstOrDefaultAsync(o => o.Id == id);
-        if (order is null)
+        var result = await _db.BookingOrders.UpdateOneAsync(
+            o => o.Id == id,
+            Builders<BookingOrder>.Update.Set(o => o.Status, status));
+
+        if (result.MatchedCount == 0)
         {
             return NotFound();
         }
 
-        order.Status = status;
-        await _db.SaveChangesAsync();
         await LogAsync("Update Order", $"Order #{id} changed to {status}");
         TempData["Success"] = "Order status updated.";
 
         return RedirectToAction(nameof(Orders));
     }
 
-    private async Task PopulateCategoriesAsync(int? selectedId = null)
+    private async Task PopulateCategoriesAsync(string? selectedId = null)
     {
-        var categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+        var categories = await _db.Categories.Find(FilterDefinition<Category>.Empty).SortBy(c => c.Name).ToListAsync();
         ViewBag.Categories = new SelectList(categories, "Id", "Name", selectedId);
+    }
+
+    private async Task PopulateBookCategoriesAsync(IEnumerable<Book> books)
+    {
+        var categories = await _db.Categories.Find(FilterDefinition<Category>.Empty).ToListAsync();
+        var categoryMap = categories.Where(c => c.Id is not null).ToDictionary(c => c.Id!, c => c);
+        foreach (var book in books)
+        {
+            if (categoryMap.TryGetValue(book.CategoryId, out var category))
+            {
+                book.Category = category;
+            }
+        }
+    }
+
+    private async Task PopulateOrdersAsync(IEnumerable<BookingOrder> orders)
+    {
+        var orderList = orders.ToList();
+        var users = await _db.Users.Find(u => orderList.Select(o => o.UserId).Contains(u.Id!)).ToListAsync();
+        var books = await _db.Books.Find(b => orderList.Select(o => o.BookId).Contains(b.Id!)).ToListAsync();
+        var userMap = users.ToDictionary(u => u.Id!, u => u);
+        var bookMap = books.ToDictionary(b => b.Id!, b => b);
+
+        foreach (var order in orderList)
+        {
+            if (userMap.TryGetValue(order.UserId, out var user))
+            {
+                order.User = user;
+            }
+
+            if (bookMap.TryGetValue(order.BookId, out var book))
+            {
+                order.Book = book;
+            }
+        }
     }
 
     private async Task LogAsync(string action, string details)
     {
-        _db.AuditLogs.Add(new AuditLog
+        await _db.AuditLogs.InsertOneAsync(new AuditLog
         {
             Action = action,
             Details = details,
             PerformedBy = User.Identity?.Name
         });
-
-        await _db.SaveChangesAsync();
     }
 }

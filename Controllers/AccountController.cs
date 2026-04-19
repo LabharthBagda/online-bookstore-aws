@@ -1,25 +1,28 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using BookstoreAws.Data;
 using BookstoreAws.Models;
+using BookstoreAws.Services;
 using BookstoreAws.ViewModels;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BookstoreAws.Controllers;
 
 public class AccountController : Controller
 {
-    private readonly UserManager<ApplicationUser> _userManager;
-    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IUserService _userService;
+    private readonly IAuthService _authService;
     private readonly ILogger<AccountController> _logger;
 
     public AccountController(
-        UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager,
+        IUserService userService,
+        IAuthService authService,
         ILogger<AccountController> logger)
     {
-        _userManager = userManager;
-        _signInManager = signInManager;
+        _userService = userService;
+        _authService = authService;
         _logger = logger;
     }
 
@@ -39,27 +42,21 @@ public class AccountController : Controller
 
         var user = new ApplicationUser
         {
-            UserName = model.Email,
-            Email = model.Email,
+            Email = model.Email.Trim().ToLowerInvariant(),
             FullName = model.FullName,
             PhoneNumber = model.PhoneNumber,
-            Address = model.Address,
-            EmailConfirmed = true
+            Address = model.Address
         };
 
-        var result = await _userManager.CreateAsync(user, model.Password);
-        if (result.Succeeded)
+        var result = await _userService.RegisterAsync(user, model.Password);
+        if (result.Success && result.User is not null)
         {
-            await _userManager.AddToRoleAsync(user, DbSeeder.UserRole);
-            await _signInManager.SignInAsync(user, isPersistent: false);
+            await SignInAsync(result.User, isPersistent: false);
             _logger.LogInformation("New user registered: {Email}", model.Email);
             return RedirectToAction("Index", "UserDashboard");
         }
 
-        foreach (var error in result.Errors)
-        {
-            ModelState.AddModelError(string.Empty, error.Description);
-        }
+        ModelState.AddModelError(string.Empty, result.Message);
 
         return View(model);
     }
@@ -78,14 +75,10 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var result = await _signInManager.PasswordSignInAsync(
-            model.Email,
-            model.Password,
-            model.RememberMe,
-            lockoutOnFailure: true);
-
-        if (result.Succeeded)
+        var user = await _authService.ValidateCredentialsAsync(model.Email, model.Password);
+        if (user is not null)
         {
+            await SignInAsync(user, model.RememberMe);
             _logger.LogInformation("User logged in: {Email}", model.Email);
             if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             {
@@ -95,14 +88,7 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        if (result.IsLockedOut)
-        {
-            ModelState.AddModelError(string.Empty, "This account is temporarily locked. Please try again later.");
-        }
-        else
-        {
-            ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-        }
+        ModelState.AddModelError(string.Empty, "Invalid login attempt.");
 
         return View(model);
     }
@@ -111,7 +97,7 @@ public class AccountController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await _signInManager.SignOutAsync();
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Index", "Home");
     }
 
@@ -119,7 +105,8 @@ public class AccountController : Controller
     [HttpGet]
     public async Task<IActionResult> Profile()
     {
-        var user = await _userManager.GetUserAsync(User);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = string.IsNullOrWhiteSpace(userId) ? null : await _userService.FindByIdAsync(userId);
         if (user is null)
         {
             return Challenge();
@@ -142,16 +129,14 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var user = await _userManager.GetUserAsync(User);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = string.IsNullOrWhiteSpace(userId) ? null : await _userService.FindByIdAsync(userId);
         if (user is null)
         {
             return Challenge();
         }
 
-        user.FullName = model.FullName;
-        user.PhoneNumber = model.PhoneNumber;
-        user.Address = model.Address;
-        await _userManager.UpdateAsync(user);
+        await _userService.UpdateProfileAsync(user.Id!, model.FullName, model.PhoneNumber, model.Address);
         TempData["Success"] = "Profile updated successfully.";
 
         return RedirectToAction(nameof(Profile));
@@ -160,5 +145,25 @@ public class AccountController : Controller
     public IActionResult AccessDenied()
     {
         return View();
+    }
+
+    private async Task SignInAsync(ApplicationUser user, bool isPersistent)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, user.Id!),
+            new(ClaimTypes.Name, user.Email),
+            new(ClaimTypes.Email, user.Email),
+            new("FullName", user.FullName)
+        };
+
+        claims.AddRange(user.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var principal = new ClaimsPrincipal(identity);
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            principal,
+            new AuthenticationProperties { IsPersistent = isPersistent });
     }
 }

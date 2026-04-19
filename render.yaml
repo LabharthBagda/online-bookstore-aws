@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: online-bookstore-cloud
+    runtime: docker
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: MongoDb__DatabaseName
+        value: OnlineBookstoreCloudDb
+      - key: SeedAdmin__Email
+        value: admin@bookstore.local
+      - key: SeedAdmin__Password
+        sync: false
+      - key: MongoDb__ConnectionString
+        sync: false

@@ -13,7 +13,7 @@ public class BooksController : Controller
         _bookService = bookService;
     }
 
-    public async Task<IActionResult> Index(string? query, int? categoryId)
+    public async Task<IActionResult> Index(string? query, string? categoryId)
     {
         var model = new BookSearchViewModel
         {
@@ -26,7 +26,7 @@ public class BooksController : Controller
         return View(model);
     }
 
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(string id)
     {
         var book = await _bookService.GetByIdAsync(id);
         if (book is null)

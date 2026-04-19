@@ -1,11 +1,14 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace BookstoreAws.Models;
 
 public class Book
 {
-    public int Id { get; set; }
+    [BsonId]
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string? Id { get; set; }
 
     [Required, StringLength(160)]
     public string Title { get; set; } = string.Empty;
@@ -17,14 +20,16 @@ public class Book
     public string ISBN { get; set; } = string.Empty;
 
     [Required]
-    public int CategoryId { get; set; }
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string CategoryId { get; set; } = string.Empty;
 
+    [BsonIgnore]
     public Category? Category { get; set; }
 
     [Required, StringLength(2000)]
     public string Description { get; set; } = string.Empty;
 
-    [Column(TypeName = "decimal(18,2)")]
+    [BsonRepresentation(BsonType.Decimal128)]
     [Range(0.01, 999999)]
     public decimal Price { get; set; }
 
@@ -38,5 +43,4 @@ public class Book
 
     public DateTime? UpdatedAt { get; set; }
 
-    public ICollection<BookingOrder> BookingOrders { get; set; } = new List<BookingOrder>();
 }

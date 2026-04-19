@@ -4,7 +4,7 @@ namespace BookstoreAws.ViewModels;
 
 public class BookingCreateViewModel
 {
-    public int BookId { get; set; }
+    public string BookId { get; set; } = string.Empty;
 
     public string? BookTitle { get; set; }
     public int AvailableStock { get; set; }

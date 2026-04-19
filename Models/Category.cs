@@ -1,10 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace BookstoreAws.Models;
 
 public class Category
 {
-    public int Id { get; set; }
+    [BsonId]
+    [BsonRepresentation(BsonType.ObjectId)]
+    public string? Id { get; set; }
 
     [Required, StringLength(80)]
     public string Name { get; set; } = string.Empty;
@@ -14,5 +18,4 @@ public class Category
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<Book> Books { get; set; } = new List<Book>();
 }
